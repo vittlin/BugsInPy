@@ -51,11 +51,17 @@ fi
 #fi
 
 ###Remove environment if exist
-rm -r -f env/
+# Added consistency with bugsinpy-test
+temp=$PWD
+cd "$work_dir"
 
+rm -r -f env/
 ###Add environment
 python3 -m venv env
 
+# TODO Hardcode initial env creation in /home for runtime efficiency
+# TODO Move env into a local
+# TODO Add argument enviroment directory for all
 ###Activate environment
 if [ -d "env/Scripts" ]; then
   source env/Scripts/activate
@@ -68,6 +74,8 @@ else
   source env/bin/activate
   dos2unix $work_dir/bugsinpy_requirements.txt
 fi
+cd $temp
+
 ###Add pythonpath
 pythonpath_set=""
 pythonpath_without_folder=""
@@ -122,9 +130,10 @@ done < "$work_dir/bugsinpy_bug.info"
 ###Run setup.sh
 #dos2unix $work_dir/bugsinpy_requirements.txt
 #pip install -r "$work_dir/bugsinpy_requirements.txt"
-if grep -q '[^[:space:]]' "$work_dir/bugsinpy_requirements.txt"; then
-    sed -e '/^\s*#.*$/d' -e '/^\s*$/d' $work_dir/bugsinpy_requirements.txt | xargs -I {} pip install {}
-fi
+# Disabled duplicate installing
+# if grep -q '[^[:space:]]' "$work_dir/bugsinpy_requirements.txt"; then
+#     sed -e '/^\s*#.*$/d' -e '/^\s*$/d' $work_dir/bugsinpy_requirements.txt | xargs -I {} pip install {}
+# fi
 
 for index in "${!run_setup[@]}"
 do
@@ -132,14 +141,32 @@ do
    run_setup_now=$(echo $run_setup_trail | sed -e 's/\r//g')
    $run_setup_now
 done
-  
+
+# Modifications
+pip install --upgrade pip
+pip install --upgrade setuptools wheel
+# pip install Cython
+python --version > $work_dir/../py.log
+pip -V >> $work_dir/../py.log
+
 ###Install requirement
 #pip install -r "$work_dir/bugsinpy_requirements.txt"
 if grep -q '[^[:space:]]' "$work_dir/bugsinpy_requirements.txt"; then
-    sed -e '/^\s*#.*$/d' -e '/^\s*$/d' $work_dir/bugsinpy_requirements.txt | xargs -I {} pip install {}
+    sed 's/rc[0-9]*$//g' "$work_dir/bugsinpy_requirements.txt" | sed -e '/^\s*#.*$/d' -e '/^\s*$/d' | xargs -I {} pip install {} 2> $work_dir/../error.log
 fi
 deactivate
 
+python -m pip check >> $work_dir/../py.log
+
+# if [[ "$work_dir" != "$PWD" ]]; then
+#    echo "Moving enviroment into working directory"
+#    sed -i "s|^VIRTUAL_ENV=.*$|VIRTUAL_ENV=\"$work_dir/env\"|g" "env/bin/activate"
+#    sed -i "s|^setenv VIRTUAL_ENV *$|setenv VIRTUAL_ENV \"$work_dir/env\"|g" "env/bin/activate.csh"
+#    sed -i "s|^set -gx VIRTUAL_ENV *$|set -gx VIRTUAL_ENV \"$work_dir/env\"|g" "env/bin/activate.fish"
+
+#    rm -r -f "$work_dir/env"
+#    mv env "$work_dir/env"
+# fi
 
 ###Add pythonpath
   if [ "$pythonpath_set" != "" ]; then
