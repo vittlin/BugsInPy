@@ -6,6 +6,8 @@ usage="-p project_name
              The bug number from project in bugsinpy.
         -w work_dir
              The working directory that the project has been checked out. Default will be the current directory.
+        -e env_dir
+             The enviroment directory to store the python enviroment. Default will be the working directory.
 "
 
 case $1 in
@@ -18,12 +20,13 @@ ____HALP
 esac
 
 ###Read the flag of checkout
-while getopts p:i:w: flag
+while getopts p:i:w:e: flag
 do
     case "${flag}" in
         p) project_name=${OPTARG};;
         i) bug_id=${OPTARG};;
         w) work_dir=${OPTARG};;
+        e) env_dir=${OPTARG};;
     esac
 done
 
@@ -40,6 +43,16 @@ fi
 
 if [ "$work_dir" == "" ]; then 
    work_dir=$(pwd)
+fi
+
+###Update the enviroment directory
+if [ "$env_dir" == "" ]; then
+   env_dir="$work_dir"
+fi
+
+if [[ $env_dir == */ ]]; then 
+   temp_env_dir="$env_dir"
+   env_dir=${temp_env_dir::-1}
 fi
 
 ###Get the location of dataset
@@ -65,7 +78,7 @@ fi
 
 bug_location="$project_location/bugs/$bug_id"
 
-cd "$work_dir"
+cd "$env_dir"
 pwd
 
 if [ ! -f $bug_location/fuzz_target.py ]; then

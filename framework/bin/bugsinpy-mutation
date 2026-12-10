@@ -2,6 +2,8 @@
 
 usage="-w work_dir
              The working directory to run the test. Default will be the current directory.
+       -e env_dir
+             The enviroment directory to store the python enviroment. Default will be the working directory.
        -t target
              Target module or package to mutate. Default will be run mutation from test case and target that relevant from bugs.
        -u unit_test
@@ -23,12 +25,13 @@ ____HALP
 esac
 
 ###Read the flag of checkout
-while getopts t:u:w: flag
+while getopts t:u:w:e: flag
 do
     case "${flag}" in
         w) work_dir=${OPTARG};;
         t) target=${OPTARG};;
         u) unit=${OPTARG};;
+        e) env_dir=${OPTARG};;
     esac
 done
 
@@ -56,13 +59,27 @@ if [[ "$target" == "" && "$unit" == "" ]]; then
    relevant="1"
 fi  
 
+###Update the enviroment directory
+if [ "$env_dir" == "" ]; then
+   env_dir="$work_dir"
+fi
+
+if [[ $env_dir == */ ]]; then 
+   temp_env_dir="$env_dir"
+   env_dir=${temp_env_dir::-1}
+fi
+
 ###Activate environment
-cd "$work_dir"
+temp=$PWD
+
+cd "$env_dir"
 if [ -d "env/Scripts" ]; then
   source env/Scripts/activate
 else
   source env/bin/activate
 fi
+cd $temp
+
 pip install mutpy
 
 rm -f mut_bugsinpy.py

@@ -2,6 +2,8 @@
 
 usage="-w work_dir
              The working directory to compile the project. Default will be the current directory.
+       -e env_dir
+             The enviroment directory to store the python enviroment. Default will be the working directory.
 "
 
 case $1 in
@@ -14,12 +16,14 @@ ____HALP
 esac
 
 ###Read the flag of checkout
-while getopts p:i:v:w: flag
+while getopts p:i:v:w:e: flag
 do
     case "${flag}" in
         w) work_dir=${OPTARG};;
+        e) env_dir=${OPTARG};;
     esac
 done
+
 
 ###Update the work directory
 if [ "$work_dir" == "" ]; then 
@@ -43,6 +47,16 @@ elif [[ ! -e "$work_dir/bugsinpy_run_test.sh" ]]; then
    exit
 fi
 
+###Update the enviroment directory
+if [ "$env_dir" == "" ]; then
+   env_dir="$work_dir"
+fi
+
+if [[ $env_dir == */ ]]; then 
+   temp_env_dir="$env_dir"
+   env_dir=${temp_env_dir::-1}
+fi
+
 ###Check dos2unix
 #check_dos2unix=$(dos2unix --version 2>&1)
 #if [ "$check_dos2unix" == *"not found"* ]; then
@@ -52,16 +66,15 @@ fi
 
 ###Remove environment if exist
 # Added consistency with bugsinpy-test
+
 temp=$PWD
-cd "$work_dir"
+mkdir -p $env_dir
+cd "$env_dir"
 
 rm -r -f env/
 ###Add environment
 python3 -m venv env
 
-# TODO Hardcode initial env creation in /home for runtime efficiency
-# TODO Move env into a local
-# TODO Add argument enviroment directory for all
 ###Activate environment
 if [ -d "env/Scripts" ]; then
   source env/Scripts/activate
@@ -154,7 +167,7 @@ pip -V >> $work_dir/../py.log
 if grep -q '[^[:space:]]' "$work_dir/bugsinpy_requirements.txt"; then
     sed 's/rc[0-9]*$//g' "$work_dir/bugsinpy_requirements.txt" | sed -e '/^\s*#.*$/d' -e '/^\s*$/d' | xargs -I {} pip install {} 2> $work_dir/../error.log
 fi
-deactivate
+deactivate # TODO Default env_dir throws error
 
 python -m pip check >> $work_dir/../py.log
 
